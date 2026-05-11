@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  password    String?  // null for OAuth-only (Google) users
+  firebaseUid String?  @unique // Firebase UID for Google sign-in
+  role        Role     @default(USER)
+  createdAt   DateTime @default(now())
+
+  tests     Test[]
+  attempts  TestAttempt[]
+  feedbacks Feedback[]
+}
+
+model Branch {
+  id       Int       @id @default(autoincrement())
+  name     String    // e.g. "Computer Science & IT"
+  code     String    @unique // e.g. "CS"
+  subjects Subject[]
+}
+
+model Subject {
+  id        Int        @id @default(autoincrement())
+  name      String
+  code      String     @unique
+  branchId  Int?
+  isCommon  Boolean    @default(false) // true for General Aptitude
+
+  branch    Branch?    @relation(fields: [branchId], references: [id])
+  questions Question[]
+}
+
+model Question {
+  id                  Int     @id @default(autoincrement())
+  subjectId           Int
+  year                Int
+  questionType        String  @default("MCQ") // MCQ, MSQ, NAT
+  marks               Int     @default(1)     // 1 or 2
+  negativeMarks       Float   @default(0)     // auto: 0.33 for 1-mark MCQ, 0.67 for 2-mark MCQ, 0 for MSQ/NAT
+  questionText        String
+  questionImageUrl    String?
+  optionA             String?
+  optionAImageUrl     String?
+  optionB             String?
+  optionBImageUrl     String?
+  optionC             String?
+  optionCImageUrl     String?
+  optionD             String?
+  optionDImageUrl     String?
+  correctOption       String? // For MCQ: "A", "B", "C", or "D"
+  correctOptions      String? // For MSQ: comma-separated e.g. "A,B,D"
+  numericalAnswer     Float?  // For NAT: exact answer
+  numericalRangeLow   Float?  // For NAT: lower bound of accepted range
+  numericalRangeHigh  Float?  // For NAT: upper bound of accepted range
+  explanation         String?
+  explanationImageUrl String?
+
+  subject       Subject        @relation(fields: [subjectId], references: [id])
+  testQuestions TestQuestion[]
+  responses     Response[]
+
+  // Performance indexes for the most frequent query patterns
+  @@index([subjectId, year])                    // years listing + paginated questions
+  @@index([subjectId, marks, questionType])     // pool building for test creation
+}
+
+
+model Test {
+  id        String   @id @default(uuid())
+  title     String
+  creatorId String
+  duration  Int      // minutes
+  isFullTest Boolean @default(false)
+  joinCode  String?  @unique // 6-char uppercase code e.g. "XK7P2Q"
+  expiresAt DateTime?         // null = never expires
+  createdAt DateTime @default(now())
+
+  creator   User           @relation(fields: [creatorId], references: [id])
+  questions TestQuestion[]
+  attempts  TestAttempt[]
+  feedbacks Feedback[]
+}
+
+model TestQuestion {
+  id         Int @id @default(autoincrement())
+  testId     String
+  questionId Int
+  order      Int
+
+  test     Test     @relation(fields: [testId], references: [id])
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@unique([testId, questionId])
+}
+
+model TestAttempt {
+  id          Int       @id @default(autoincrement())
+  testId      String
+  userId      String
+  startedAt   DateTime  @default(now())
+  submittedAt DateTime?
+  score       Float?
+  totalMarks  Float?
+
+  test      Test       @relation(fields: [testId], references: [id])
+  user      User       @relation(fields: [userId], references: [id])
+  responses Response[]
+
+  @@unique([testId, userId])
+}
+
+model Response {
+  id              Int     @id @default(autoincrement())
+  attemptId       Int
+  questionId      Int
+  selectedOption  String?
+  selectedOptions String?
+  numericalAnswer Float?
+  marksAwarded    Float   @default(0)
+
+  attempt  TestAttempt @relation(fields: [attemptId], references: [id])
+  question Question    @relation(fields: [questionId], references: [id])
+
+  @@unique([attemptId, questionId])
+}
+
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  testId    String?
+  rating    Int      // 1 to 5
+  comments  String?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  test      Test?    @relation(fields: [testId], references: [id])
+}
