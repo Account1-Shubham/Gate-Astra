@@ -1,9 +1,5 @@
 'use client';
 
-// Opt out of static prerendering — this page uses Firebase (browser-only)
-// and NextAuth session hooks that require runtime request context.
-export const dynamic = 'force-dynamic';
-
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -44,13 +40,12 @@ export default function LoginPage() {
     }
   };
 
-  // ── Google / Firebase sign-in ─────────────────────────────────────────────
+  // ── Google / Firebase sign-in (popup) ─────────────────────────────────────
   const handleGoogleSignIn = async () => {
     setError('');
     setGoogleLoading(true);
-
     try {
-      // 1. Trigger Google OAuth popup via Firebase
+      // 1. Open Google popup → get Firebase ID token
       const { idToken } = await signInWithGoogle();
 
       // 2. Verify token server-side & upsert user in DB
@@ -59,35 +54,28 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken }),
       });
-
       const userData = await res.json();
-
       if (!res.ok) {
         setError(userData.error || 'Google sign-in failed');
         return;
       }
 
-      // 3. Create a NextAuth session — pass only the DB id.
-      //    The server re-fetches the full user from the database, so we never
-      //    trust arbitrary data sent from the browser.
-      const result = await signIn('firebase', {
-        id: userData.id,
-        redirect: false,
-      });
-
-      if (result?.error) {
+      // 3. Create NextAuth session
+      const signInResult = await signIn('firebase', { id: userData.id, redirect: false });
+      if (signInResult?.error) {
         setError('Session creation failed. Please try again.');
       } else {
         router.push('/');
         router.refresh();
       }
     } catch (err) {
-      if (err.code === 'auth/popup-closed-by-user') {
-        // User closed the popup — not an error
-      } else {
-        setError('Google sign-in failed. Please try again.');
-        console.error(err);
+      // User closed the popup — not an error
+      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') {
+        setGoogleLoading(false);
+        return;
       }
+      setError('Google sign-in failed. Please try again.');
+      console.error('Google sign-in error:', err);
     } finally {
       setGoogleLoading(false);
     }

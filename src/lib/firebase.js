@@ -2,7 +2,11 @@
 // All config values are read from NEXT_PUBLIC_ env vars for security.
 // Initialization is guarded so it never crashes during SSR/prerender.
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+} from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -32,8 +36,11 @@ if (googleProvider) {
 }
 
 /**
- * Triggers the Google OAuth popup and returns the Firebase ID token.
- * Throws on cancellation or error — caller must handle auth/popup-closed-by-user.
+ * Opens a Google sign-in popup window and returns the Firebase ID token
+ * on success. Using popup instead of redirect avoids COOP/CORS issues
+ * that break signInWithRedirect on many browsers in production.
+ *
+ * @returns {Promise<{ idToken: string, user: import('firebase/auth').User }>}
  */
 export async function signInWithGoogle() {
   if (!auth || !googleProvider) {
@@ -43,4 +50,3 @@ export async function signInWithGoogle() {
   const idToken = await result.user.getIdToken();
   return { idToken, user: result.user };
 }
-

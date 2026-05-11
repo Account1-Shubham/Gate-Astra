@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
@@ -7,11 +8,27 @@ import { usePathname } from 'next/navigation';
 export default function Navbar() {
   const { data: session, status } = useSession();
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Hide navbar completely during active exam sessions
   // Pattern: /test/<uuid>  — but NOT /test/create or /test/<id>/results etc.
   const isExamPage = /^\/test\/[^/]+$/.test(pathname) && pathname !== '/test/create';
   if (isExamPage) return null;
+
+  // Close menu on route change
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  // Prevent body scroll when menu is open
+  useEffect(() => {
+    if (menuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [menuOpen]);
 
   const isAdmin = session?.user?.role === 'ADMIN';
 
@@ -41,7 +58,28 @@ export default function Navbar() {
           Gate Astra
         </Link>
 
-        <div className="navbar-links">
+        {/* Hamburger button — visible only on mobile via CSS */}
+        <button
+          className="navbar-hamburger"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Toggle navigation menu"
+          aria-expanded={menuOpen}
+        >
+          <span className={`hamburger-line ${menuOpen ? 'open' : ''}`} />
+          <span className={`hamburger-line ${menuOpen ? 'open' : ''}`} />
+          <span className={`hamburger-line ${menuOpen ? 'open' : ''}`} />
+        </button>
+
+        {/* Backdrop overlay — mobile only */}
+        {menuOpen && (
+          <div
+            className="navbar-backdrop"
+            onClick={() => setMenuOpen(false)}
+          />
+        )}
+
+        {/* Nav links — drawer on mobile, inline on desktop */}
+        <div className={`navbar-links ${menuOpen ? 'open' : ''}`}>
           <Link href="/" className={`nav-link ${pathname === '/' ? 'active' : ''}`}>
             Home
           </Link>

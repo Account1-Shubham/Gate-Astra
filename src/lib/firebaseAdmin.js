@@ -18,8 +18,20 @@ async function getAdminAuth() {
   const admin = await import('firebase-admin');
 
   if (admin.default.apps.length === 0) {
+    // Parse the service account JSON. When the key is stored in a .env file,
+    // the private_key field may contain literal "\n" instead of real newlines.
+    // We fix that after parsing so firebase-admin can read it correctly.
+    let serviceAccount;
+    try {
+      serviceAccount = JSON.parse(key);
+    } catch (e) {
+      throw new Error('FIREBASE_SERVICE_ACCOUNT_KEY is not valid JSON. Check your .env file.');
+    }
+    if (serviceAccount.private_key) {
+      serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+    }
     admin.default.initializeApp({
-      credential: admin.default.credential.cert(JSON.parse(key)),
+      credential: admin.default.credential.cert(serviceAccount),
       projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'gate-astra',
     });
   }
