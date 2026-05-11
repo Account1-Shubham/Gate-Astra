@@ -1,5 +1,6 @@
 // Firebase client-side SDK initialization
 // All config values are read from NEXT_PUBLIC_ env vars for security.
+// Initialization is guarded so it never crashes during SSR/prerender.
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
@@ -12,22 +13,34 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Prevent duplicate initialization in Next.js hot-reload / serverless
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+// Only initialize Firebase when the API key is available (i.e. in browser / on Vercel with env vars set).
+// During `next build` locally these vars are empty — initialization would throw auth/invalid-api-key.
+function getFirebaseApp() {
+  if (!firebaseConfig.apiKey) return null;
+  // Prevent duplicate initialization in Next.js hot-reload / serverless
+  return getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+}
 
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
+const app = getFirebaseApp();
+export const auth = app ? getAuth(app) : null;
+export const googleProvider = app ? new GoogleAuthProvider() : null;
 
-// Request profile + email scopes explicitly
-googleProvider.addScope('profile');
-googleProvider.addScope('email');
+if (googleProvider) {
+  // Request profile + email scopes explicitly
+  googleProvider.addScope('profile');
+  googleProvider.addScope('email');
+}
 
 /**
  * Triggers the Google OAuth popup and returns the Firebase ID token.
  * Throws on cancellation or error — caller must handle auth/popup-closed-by-user.
  */
 export async function signInWithGoogle() {
+  if (!auth || !googleProvider) {
+    throw new Error('Firebase is not configured. Please set the NEXT_PUBLIC_FIREBASE_* environment variables.');
+  }
   const result = await signInWithPopup(auth, googleProvider);
   const idToken = await result.user.getIdToken();
   return { idToken, user: result.user };
 }
+

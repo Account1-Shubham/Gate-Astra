@@ -1,10 +1,15 @@
 'use client';
 
+// Opt out of static prerendering — this page uses Firebase (browser-only)
+// and NextAuth session hooks that require runtime request context.
+export const dynamic = 'force-dynamic';
+
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { signInWithGoogle } from '@/lib/firebase';
+
 
 export default function SignupPage() {
   const router = useRouter();

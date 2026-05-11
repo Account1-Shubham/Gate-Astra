@@ -1,0 +1,22 @@
+{
+  "functions": {
+    "src/app/api/admin/parse-pdf/route.js": {
+      "maxDuration": 60
+    },
+    "src/app/api/admin/questions/route.js": {
+      "maxDuration": 30
+    },
+    "src/app/api/test/[testId]/submit/route.js": {
+      "maxDuration": 30
+    },
+    "src/app/api/test/create/route.js": {
+      "maxDuration": 30
+    },
+    "src/app/api/test/[testId]/results/route.js": {
+      "maxDuration": 30
+    },
+    "src/app/api/test/[testId]/leaderboard/route.js": {
+      "maxDuration": 30
+    }
+  }
+}

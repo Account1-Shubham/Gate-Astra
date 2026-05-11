@@ -1,8 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
-  // firebase-admin uses native Node modules — must NOT be bundled by webpack
-  serverExternalPackages: ['firebase-admin'],
+  // NOTE: Do NOT set output:'standalone' — that mode is for Docker/self-hosted only.
+  // Vercel's serverless runtime handles the output format itself.
+
+  // Packages with native Node.js bindings must NOT be bundled by webpack.
+  // In Next.js 14 the key is experimental.serverComponentsExternalPackages
+  // (renamed to serverExternalPackages in Next.js 15).
+  experimental: {
+    serverComponentsExternalPackages: ['firebase-admin', 'pdf2json', 'pdfkit'],
+  },
+
   images: {
     remotePatterns: [
       {
@@ -19,14 +26,39 @@ const nextConfig = {
       },
     ],
   },
+
   async headers() {
     return [
       {
         source: '/(.*)',
         headers: [
           {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
+          },
+          {
+            key: 'X-XSS-Protection',
+            value: '1; mode=block',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
             key: 'Content-Security-Policy',
-            value: "img-src 'self' data: blob: https://drive.google.com https://*.googleusercontent.com https://*.google.com https://*.googleapis.com;",
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "font-src 'self' https://fonts.gstatic.com",
+              "img-src 'self' data: blob: https://drive.google.com https://*.googleusercontent.com https://*.google.com https://*.googleapis.com",
+              "connect-src 'self' https://*.googleapis.com https://*.google.com https://*.neon.tech wss:",
+              "frame-src https://accounts.google.com",
+            ].join('; '),
           },
         ],
       },

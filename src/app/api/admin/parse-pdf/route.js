@@ -1,3 +1,6 @@
+// Force Node.js runtime — pdf2json uses native Node bindings that are unavailable in Edge runtime.
+export const runtime = 'nodejs';
+
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/adminCheck';
 import PDFParser from 'pdf2json';
