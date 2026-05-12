@@ -130,12 +130,7 @@ export default function ProfilePage() {
   const [leaderboardTest, setLeaderboardTest] = useState(null); // test to show leaderboard for
   const [copiedCodes, setCopiedCodes] = useState({}); // testId -> bool
 
-  useEffect(() => {
-    if (status === 'unauthenticated') { router.push('/login'); return; }
-    if (status === 'authenticated') fetchProfile();
-  }, [status, router]);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const res = await fetch('/api/profile');
       const data = await res.json();
@@ -143,7 +138,12 @@ export default function ProfilePage() {
       else setError(data.error || 'Failed to load profile');
     } catch { setError('Failed to fetch profile'); }
     finally { setLoading(false); }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (status === 'unauthenticated') { router.push('/login'); return; }
+    if (status === 'authenticated') fetchProfile();
+  }, [status, router, fetchProfile]);
 
   const copyCode = (testId, code) => {
     navigator.clipboard.writeText(code);

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 /* ── Server-side in-memory cache (5 min TTL) ── */
 let cachedBranches = null;
 let cacheExpiry = 0;

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/adminCheck';
 import prisma from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 /* ── Server-side per-branch cache (5 min TTL) ── */
 const subjectsCache = new Map(); // branchId|'all' → { subjects, expiry }
 const SUBJECTS_TTL_MS = 5 * 60 * 1000;

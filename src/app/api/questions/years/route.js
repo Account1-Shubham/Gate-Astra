@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 /* ── Server-side per-subject cache (10 min TTL) ── */
 const yearsCache = new Map(); // subjectId → { years, expiry }
 const YEARS_TTL_MS = 10 * 60 * 1000;
